@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>Appointment Details</h2>
+
+    {% if appointment %}
+        <ul>
+            <li><strong>ID:</strong> {{ appointment["id"] }}</li>
+            <li><strong>Patient ID:</strong> {{ appointment["patient_id"] }}</li>
+            <li><strong>Doctor:</strong> {{ appointment["doctor_name"] }}</li>
+            <li><strong>Date & Time:</strong> {{ appointment["date_time"] }}</li>
+            <li><strong>Status:</strong> {{ appointment["status"] }}</li>
+        </ul>
+    {% else %}
+        <p>Appointment not found.</p>
+    {% endif %}
+
+    <a href="{{ url_for('patient.patient_home') }}">Back to Dashboard</a>
+</div>
+{% endblock %}
