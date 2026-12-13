@@ -1,3 +1,4 @@
+import os
 from flask import Flask
 from db import init_db
 from routes.admin_routes import admin_bp
@@ -5,9 +6,8 @@ from routes.auth_routes import auth_bp
 from routes.patient_routes import patient_bp
 
 app = Flask(__name__, template_folder="templates")
-app.secret_key = "dev-secret-key-change-later"
+app.secret_key = os.environ.get("SECRET_KEY", "dev-secret-key-change-later")
 
-# إعدادات الكوكيز الآمنة (Hardening)
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
@@ -17,4 +17,4 @@ app.register_blueprint(auth_bp)
 app.register_blueprint(patient_bp)
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=False)
