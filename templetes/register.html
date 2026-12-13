@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Register</h2>
+{% for msg in get_flashed_messages() %}
+<div class="alert alert-info">{{ msg }}</div>
+{% endfor %}
+<form method="POST">
+    <input class="form-control mb-2" name="name" placeholder="Name" required>
+    <input class="form-control mb-2" type="email" name="email" placeholder="Email" required>
+    <input class="form-control mb-2" type="password" name="password" placeholder="Password" required>
+    <input type="hidden" name="role" value="patient">
+    <button class="btn btn-primary">Register</button>
+</form>
+<a href="/login">Login</a>
+{% endblock %}
