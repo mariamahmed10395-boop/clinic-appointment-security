@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, request, redirect, url_for, session
+from flask import Blueprint, render_template, request, redirect, url_for, session, abort
 from db import get_connection
 
 patient_bp = Blueprint("patient", __name__)
@@ -6,31 +6,28 @@ patient_bp = Blueprint("patient", __name__)
 
 @patient_bp.route("/patient/home", methods=["GET"])
 def patient_home():
-    search_query = request.args.get("q", "").strip()
-    doctors = []
-    appointments = []
+    if "user_id" not in session:
+        return redirect(url_for("auth.login"))
 
+    search_query = request.args.get("q", "").strip()
     conn = get_connection()
     cursor = conn.cursor()
 
     if search_query:
-        raw_sql = (
-            f"SELECT id, name, email, role FROM users "
-            f"WHERE role = 'doctor' AND name LIKE '%{search_query}%'"
+        cursor.execute(
+            "SELECT id, name, email, role FROM users WHERE role = 'doctor' AND name LIKE ?",
+            (f"%{search_query}%",),
         )
-        cursor.execute(raw_sql)
-        doctors = cursor.fetchall()
     else:
         cursor.execute("SELECT id, name, email, role FROM users WHERE role = 'doctor'")
-        doctors = cursor.fetchall()
+    doctors = cursor.fetchall()
 
     patient_id = session.get("user_id")
-    if patient_id:
-        cursor.execute(
-            "SELECT * FROM appointments WHERE patient_id = ?",
-            (patient_id,),
-        )
-        appointments = cursor.fetchall()
+    cursor.execute(
+        "SELECT * FROM appointments WHERE patient_id = ?",
+        (patient_id,),
+    )
+    appointments = cursor.fetchall()
 
     conn.close()
     return render_template(
@@ -43,11 +40,14 @@ def patient_home():
 
 @patient_bp.route("/patient/book", methods=["POST"])
 def book_appointment():
+    if "user_id" not in session:
+        return redirect(url_for("auth.login"))
+
     doctor_name = request.form.get("doctor_name", "").strip()
     date_time = request.form.get("date_time", "").strip()
     patient_id = session.get("user_id")
 
-    if patient_id and doctor_name and date_time:
+    if doctor_name and date_time:
         conn = get_connection()
         cursor = conn.cursor()
         cursor.execute(
@@ -63,17 +63,28 @@ def book_appointment():
 
 @patient_bp.route("/appointment", methods=["GET"])
 def view_appointment():
-    appointment_id = request.args.get("id")
+    if "user_id" not in session:
+        return redirect(url_for("auth.login"))
+
+    appointment_id = request.args.get("id", "")
     appointment = None
 
-    if appointment_id:
+    if appointment_id.isdigit():
         conn = get_connection()
         cursor = conn.cursor()
         cursor.execute(
             "SELECT * FROM appointments WHERE id = ?",
-            (appointment_id,),
+            (int(appointment_id),),
         )
         appointment = cursor.fetchone()
         conn.close()
+
+    if appointment is None:
+        return render_template("appointment_details.html", appointment=None)
+
+    is_owner = appointment["patient_id"] == session.get("user_id")
+    is_staff = session.get("role") in ("admin", "doctor")
+    if not (is_owner or is_staff):
+        abort(403)
 
     return render_template("appointment_details.html", appointment=appointment)
